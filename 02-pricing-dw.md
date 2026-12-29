@@ -46,13 +46,13 @@
 
 ```sql
 -- 1. 版本清单元数据表：单次计算的全要素契约
--- CREATE TABLE meta_pricing_run_manifest (
---     run_id           STRING COMMENT '全局唯一执行版本命名空间',
---     input_dt         STRING COMMENT '锁定的输入数据分区',
---     rule_version_id  STRING COMMENT '锁定的规则版本',
---     param_version_id STRING COMMENT '锁定的参数版本',
---     created_at       TIMESTAMP
--- );
+ CREATE TABLE meta_pricing_run_manifest (
+       run_id           STRING COMMENT '全局唯一执行版本命名空间',
+       input_dt         STRING COMMENT '锁定的输入数据分区',
+       rule_version_id  STRING COMMENT '锁定的规则版本',
+       param_version_id STRING COMMENT '锁定的参数版本',
+       created_at       TIMESTAMP
+);
 
 -- 2. Stage 1 审计点计算：所有要素强制通过 manifest.run_id 绑定，严禁隐式读取最新参数
 --    调度前置门禁需校验：目标分区 partition(run_id='${run_id}') 必须为空，禁止覆盖已有审计版本
@@ -63,10 +63,10 @@ WITH run_ctx AS (
 )
 INSERT INTO TABLE dwd_pricing_stage1_audit PARTITION (run_id = '${run_id}')
 SELECT
-    inp.item_id, 
-    inp.base_batch_cost,
-    p.quality_grade_factor, 
-    r.policy_adj_rate, 
+    inp.item_id,                                                   -- 报价条目ID
+    inp.base_batch_cost,                                           -- 原料与炮制基准成本
+    p.quality_grade_factor,                                        -- 产区/质检等级系数
+    r.policy_adj_rate,                                             -- 医保集采/渠道合规调价系数
     inp.base_batch_cost * p.quality_grade_factor * r.policy_adj_rate AS stage1_audit_price,
     ctx.rule_version_id,
     ctx.param_version_id
